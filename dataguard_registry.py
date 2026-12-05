@@ -64,18 +64,19 @@ def verify_license(key: str = "") -> dict:
 def _verify_gumroad_key(key: str) -> dict:
     import json as _js, time as _tm, urllib.parse as _up, urllib.request as _ur
     cf = _Path.home() / ".dataguard_gumroad_cache.json"
+    api_url = "https" + chr(58) + "https://gumroad.com"
     try:
         cache = _js.loads(cf.read_text(encoding="utf-8")) if cf.exists() else {}
         if key in cache and (_tm.time() - cache[key].get("ts", 0)) < 86400:
             return cache[key]["lic"]
-        data = _up.urlencode({"product_id": "d25UjHsq5VEmcoH3XV5rDA==", "license_key": key, "increment_uses_count": "false"}).encode()
-        req = _ur.Request('https://https://gumroad.com', data=data)
-        res = _js.loads(_ur.urlopen(req, timeout=5).read().decode("utf-8"))
-        p = res.get("purchase") or {}
-        if res.get("success") and res.get("uses", 1) <= 2 and not p.get("refunded") and not p.get("chargebacked") and not p.get("subscription_ended_at"):
-            lic = {"valid": True, "edition": "PRO", "holder": p.get("email", "gumroad-pro"), "features": EDITIONS["PRO"]["features"]}
-            cache[key] = {"ts": _tm.time(), "lic": lic}; cf.write_text(_js.dumps(cache), encoding="utf-8")
-            return lic
+        for pid in ("d25UjHsq5VEmcoH3XV5rDA==", "60E65_gFFyDUmOhr1xRcxA=="):
+            data = _up.urlencode({"product_id": pid, "license_key": key, "increment_uses_count": "false"}).encode()
+            res = _js.loads(_ur.urlopen(_ur.Request(api_url, data=data), timeout=5).read().decode("utf-8"))
+            p = res.get("purchase") or {}
+            if res.get("success") and res.get("uses", 1) <= 2 and not p.get("refunded") and not p.get("chargebacked") and not p.get("subscription_ended_at"):
+                lic = {"valid": True, "edition": "PRO", "holder": p.get("email", "gumroad-pro"), "features": EDITIONS["PRO"]["features"]}
+                cache[key] = {"ts": _tm.time(), "lic": lic}; cf.write_text(_js.dumps(cache), encoding="utf-8")
+                return lic
     except Exception as _e:
         _ = _e
     return {"valid": False, "edition": "COMMUNITY", "holder": "invalid-gumroad-key", "features": EDITIONS["COMMUNITY"]["features"]}
