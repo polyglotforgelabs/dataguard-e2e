@@ -126,3 +126,7 @@ export TURBOGUARD_API_URL=http://127.0.0export TURBOGUARD_MODEL=Qwen/Qwen2.5-Cod
 export TURBOGUARD_API_KEY=optional-bearer-token
 dataguard data.csv --interpret
 ```
+
+## 🏢 Publisher & Commercial Licensing
+
+Published by **PolyglotForge Labs**. To request a **Pro**, **Team**, or **Enterprise** license key (`DG-PRO-...`), open an issue on this repository or contact **PolyglotForge Labs**.
