@@ -185,7 +185,10 @@ def _export_html_report(out_path, files_cnt, findings, stats, dt_ms):
 def _run_benchmark_suite():
     import tempfile
     from dataguard_registry import verify_license
-    from turboguard_accel import turboguard_interpret, get_turboguard_stats
+    try:
+        from turboguard_accel import turboguard_interpret, get_turboguard_stats
+    except ImportError:
+        turboguard_interpret = get_turboguard_stats = None
     lic = verify_license()
     print(f"=== DataGuard E2E + TurboGuard Benchmark Suite (Edition: {lic['edition']}) ===")
     rows = ["timestamp,open,high,low,close,volume,target_pnl,leaked_pred,notes"]
@@ -207,11 +210,14 @@ def _run_benchmark_suite():
         dig = {"total_files": 1, "total_findings": len(fnds), "by_level": {"L1": 1, "L2": 1, "L3": 2, "L6": 1}, "sample_findings": fnds[:6]}
         sc_swap, bad_swap = verify_numeric_grounding("L2: 2 and L3: 1", dig)
         print(f"[2] Key-Bound Numeric Swap Guard  : Score={sc_swap}% | Caught={bad_swap}")
-        t1 = time.time(); r1, s1 = turboguard_interpret(dig); d1 = int((time.time() - t1) * 1000)
-        t2 = time.time(); r2, s2 = turboguard_interpret(dig); d2 = int((time.time() - t2) * 1000)
-        g2, _ = verify_numeric_grounding(r2, dig)
-        print(f"[3] TurboGuard Cold vs. WAL Hit   : Cold={d1}ms -> Warm={d2}ms ({s2}) | Grounding={g2}%")
-        print(f"[4] Disk SQLite WAL Telemetry     : {get_turboguard_stats()}")
+        if turboguard_interpret and get_turboguard_stats:
+            t1 = time.time(); r1, s1 = turboguard_interpret(dig); d1 = int((time.time() - t1) * 1000)
+            t2 = time.time(); r2, s2 = turboguard_interpret(dig); d2 = int((time.time() - t2) * 1000)
+            g2, _ = verify_numeric_grounding(r2, dig)
+            print(f"[3] TurboGuard Cold vs. WAL Hit   : Cold={d1}ms -> Warm={d2}ms ({s2}) | Grounding={g2}%")
+            print(f"[4] Disk SQLite WAL Telemetry     : {get_turboguard_stats()}")
+        else:
+            print("[3] TurboGuard KV-Slot Engine     : Available in DataGuard Pro/Team/Enterprise")
     finally:
         Path(fp).unlink(missing_ok=True)
 

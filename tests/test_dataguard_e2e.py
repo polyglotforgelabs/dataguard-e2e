@@ -41,3 +41,5 @@ class TestDataGuardRelease(unittest.TestCase):
         for fn in ('dataguard_audit.py', 'dataguard_registry.py', 'dataguard_server.py', ):
             self.assertEqual(audit_cross_platform((ROOT / fn).read_text(encoding='utf-8')), [], f'Cross-platform issue in {fn}')
 
+if __name__ == "__main__":
+    unittest.main()
