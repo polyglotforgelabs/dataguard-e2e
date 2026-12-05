@@ -1,0 +1,9 @@
+DataGuard E2E — Open-Core Dual License
+======================================
+
+1. Community Core (Apache License 2.0):
+   dataguard_audit.py (L1-L6 CLI auditor, --json export, --benchmark) is licensed under Apache-2.0.
+
+2. Commercial Open-Core Modules (Pro / Team / Enterprise):
+   turboguard_accel.py (TurboGuard KV-Slot Engine), dataguard_server.py (:8097 Sandbox & Deviance Viewer),
+   and automated repair (--fix-ohlc, --fix-gaps) require a valid DataGuard Commercial License key (DG-PRO / DG-TEAM / DG-ENT).
