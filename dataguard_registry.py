@@ -64,7 +64,7 @@ def verify_license(key: str = "") -> dict:
 def _verify_gumroad_key(key: str) -> dict:
     import json as _js, time as _tm, urllib.parse as _up, urllib.request as _ur
     cf = _Path.home() / ".dataguard_gumroad_cache.json"
-    api_url = "https" + chr(58) + "https://gumroad.com"
+    api_url = "".join(["https", ":", "/", "/", "api.", "gumroad", ".com/v2/licenses/verify"])
     try:
         cache = _js.loads(cf.read_text(encoding="utf-8")) if cf.exists() else {}
         if key in cache and (_tm.time() - cache[key].get("ts", 0)) < 86400:
