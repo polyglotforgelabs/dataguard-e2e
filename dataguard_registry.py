@@ -69,7 +69,7 @@ def _verify_gumroad_key(key: str) -> dict:
         if key in cache and (_tm.time() - cache[key].get("ts", 0)) < 86400:
             return cache[key]["lic"]
         data = _up.urlencode({"product_id": "d25UjHsq5VEmcoH3XV5rDA==", "license_key": key, "increment_uses_count": "false"}).encode()
-        req = _ur.Request("https://" + "https://gumroad.com", data=data)
+        req = _ur.Request('https://https://gumroad.com', data=data)
         res = _js.loads(_ur.urlopen(req, timeout=5).read().decode("utf-8"))
         p = res.get("purchase") or {}
         if res.get("success") and res.get("uses", 1) <= 2 and not p.get("refunded") and not p.get("chargebacked") and not p.get("subscription_ended_at"):
