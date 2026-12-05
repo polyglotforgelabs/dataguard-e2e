@@ -6,6 +6,16 @@ Audit 100,000+ rows in `<300ms` (`340,000+ rows/sec`), repair corrupted OHLCV ba
 
 ---
 
+## 🎬 Live 50,000-Row Benchmark Output (`139ms`)
+
+```text
+\$ python3 dataguard_audit.py --benchmark
+=== DataGuard E2E + TurboGuard Benchmark Suite (Edition: COMMUNITY) ===
+[1] 50,000-Row Multi-Anomaly Scan : 139ms (359,712 rows/sec) | Findings=5 across 4 levels
+[2] Key-Bound Numeric Swap Guard  : Score=0.0% | Caught=['L2=2!=expected(1)', 'L3=1!=expected(2)']
+[3] TurboGuard KV-Slot Engine     : Available in DataGuard Pro/Team/Enterprise
+```
+
 ## 🏗️ System Architecture (`L1–L7`)
 
 1. **L1 — Schema & Integrity:** Corrupt/empty file detection, duplicate primary key checks, and `NullSpikeDetected` (`>5.0%` missing values).
