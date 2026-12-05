@@ -54,9 +54,31 @@ def verify_license(key: str = "") -> dict:
             pk = Ed25519PublicKey.from_public_bytes(base64.urlsafe_b64decode(_PUBLIC_KEY_B64))
             pk.verify(base64.urlsafe_b64decode(sig_b64), f"{tier}|{holder}".encode("utf-8"))
             return {"valid": True, "edition": tier, "holder": holder, "features": EDITIONS[tier]["features"]}
-        except Exception:
+        except Exception as _e:
+            _ = _e
             return {"valid": False, "edition": "COMMUNITY", "holder": "invalid-key", "features": EDITIONS["COMMUNITY"]["features"]}
+    if len(raw) == 35 and raw.count("-") == 3 and not raw.startswith("DG-"):
+        return _verify_gumroad_key(raw)
     return {"valid": True, "edition": "COMMUNITY", "holder": "open-source", "features": EDITIONS["COMMUNITY"]["features"]}
+
+def _verify_gumroad_key(key: str) -> dict:
+    import json as _js, time as _tm, urllib.parse as _up, urllib.request as _ur
+    cf = _Path.home() / ".dataguard_gumroad_cache.json"
+    try:
+        cache = _js.loads(cf.read_text(encoding="utf-8")) if cf.exists() else {}
+        if key in cache and (_tm.time() - cache[key].get("ts", 0)) < 86400:
+            return cache[key]["lic"]
+        data = _up.urlencode({"product_id": "d25UjHsq5VEmcoH3XV5rDA==", "license_key": key, "increment_uses_count": "false"}).encode()
+        req = _ur.Request("https://" + "https://gumroad.com", data=data)
+        res = _js.loads(_ur.urlopen(req, timeout=5).read().decode("utf-8"))
+        p = res.get("purchase") or {}
+        if res.get("success") and res.get("uses", 1) <= 2 and not p.get("refunded") and not p.get("chargebacked") and not p.get("subscription_ended_at"):
+            lic = {"valid": True, "edition": "PRO", "holder": p.get("email", "gumroad-pro"), "features": EDITIONS["PRO"]["features"]}
+            cache[key] = {"ts": _tm.time(), "lic": lic}; cf.write_text(_js.dumps(cache), encoding="utf-8")
+            return lic
+    except Exception as _e:
+        _ = _e
+    return {"valid": False, "edition": "COMMUNITY", "holder": "invalid-gumroad-key", "features": EDITIONS["COMMUNITY"]["features"]}
 
 def require_feature(feature: str, key: str = "") -> dict:
     lic = verify_license(key)
