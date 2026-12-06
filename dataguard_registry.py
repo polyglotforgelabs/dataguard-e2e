@@ -1,11 +1,12 @@
+#!/usr/bin/env python3
 import base64
 import hashlib
-#!/usr/bin/env python3
+import os
 """Single Source of Truth (SSOT) Registry for DataGuard E2E."""
 import re
 
 DATAGUARD_REGISTRY = {
-    "version": "1.2.0",
+    "version": "1.2.1",
     "tier": "L7/L7",
     "supported_exts": (".csv", ".parquet", ".jsonl", ".ndjson", ".db", ".sqlite", ".sqlite3"),
     "thresholds": {
@@ -35,7 +36,7 @@ from pathlib import Path as _Path
 _PUBLIC_KEY_B64 = "Al-fi8MBSbz4rraenPGwN3FE5WOPJsjHgNt7KOiA1-M="
 EDITIONS = {
     "COMMUNITY": {"price": "$0", "features": ["cli_audit_L1_L6", "json_export", "basic_grounding"]},
-    "PRO": {"price": "$39/mo or $249 one-time", "features": ["turboguard_kv_slot", "fix_ohlc_gaps", "web_sandbox_8097", "html_report"]},
+    "PRO": {"price": "$39/mo, $390/yr, or $239 one-time", "features": ["turboguard_kv_slot", "fix_ohlc_gaps", "web_sandbox_8097", "html_report"]},
     "TEAM": {"price": "$299/mo", "features": ["turboguard_kv_slot", "fix_ohlc_gaps", "web_sandbox_8097", "html_report", "rbac_auth_401", "ci_gate"]},
     "ENTERPRISE": {"price": "$1500+/mo", "features": ["all_features", "airgapped_custom_pii", "fleet_telemetry_sla"]},
 }
@@ -75,7 +76,7 @@ def _verify_gumroad_key(key: str) -> dict:
             p = res.get("purchase") or {}
             if res.get("success") and res.get("uses", 1) <= 2 and not p.get("refunded") and not p.get("chargebacked") and not p.get("subscription_ended_at"):
                 lic = {"valid": True, "edition": "PRO", "holder": p.get("email", "gumroad-pro"), "features": EDITIONS["PRO"]["features"]}
-                cache[key] = {"ts": _tm.time(), "lic": lic}; cf.write_text(_js.dumps(cache), encoding="utf-8")
+                cache[key] = {"ts": _tm.time(), "lic": lic}; cf.write_text(_js.dumps(cache), encoding="utf-8"); os.chmod(cf, 0o600)
                 return lic
     except Exception as _e:
         _ = _e

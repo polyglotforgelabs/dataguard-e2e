@@ -70,7 +70,7 @@ python3 dataguard_server.py
 | Edition | Pricing | Included Capabilities |
 | :--- | :--- | :--- |
 | **Community (Apache-2.0)** | **$0** | Core `L1–L6` CLI auditor, `--json` export, `--benchmark`, basic numeric grounding |
-| **Pro / Indie** | **$39/mo** *(or **$249** one-time)* | `TurboGuard KV-Slot Engine` (`turboguard_accel.py`), `--fix-ohlc` & `--fix-gaps`, `:8097` Web Sandbox & Deviance Viewer, `--html` reports |
+| **Pro / Indie** | **$39/mo** *($390/yr or **$239** one-time)* | `TurboGuard KV-Slot Engine` (`turboguard_accel.py`), `--fix-ohlc` & `--fix-gaps`, `:8097` Web Sandbox & Deviance Viewer, `--html` reports |
 | **Team** | **$299/mo** *(up to 10 seats)* | All Pro features + `/api/whoami` & `/api/protected` auth enforcement, CI/CD gates, custom `dataguard_registry.py` rules |
 | **Enterprise** | **$1,500+/mo** | Air-gapped deployment, HIPAA/SOC2/GDPR PII packs, custom fleet telemetry & SLA |
 
@@ -86,7 +86,7 @@ python3 dataguard_audit.py --license-status
 ### 1. Python SDK (Inside ML Training, ETL & Quant Backtests)
 ```python
 from dataguard_audit import audit_dataset_file, verify_numeric_grounding
-from turboguard_accel import turboguard_interpret
+from turboguard_accel import turboguard_interpret  # Pro/Team/Enterprise add-on
 
 # 1. Vectorized L1-L6 audit (359,000+ rows/sec across CSV, JSONL, Parquet, SQLite)
 findings, stats = audit_dataset_file("market_bars.parquet")
