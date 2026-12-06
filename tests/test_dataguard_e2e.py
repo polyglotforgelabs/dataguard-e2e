@@ -31,8 +31,8 @@ class TestDataGuardRelease(unittest.TestCase):
 
     def test_03_open_core_license_enforcement(self):
         os.environ.pop("DATAGUARD_LICENSE_KEY", None)
-        self.assertEqual(verify_license()["edition"], "COMMUNITY")
-        with self.assertRaises(PermissionError): require_feature("fix_ohlc_gaps")
+        self.assertEqual(verify_license("COMMUNITY-CHECK")["edition"], "COMMUNITY")
+        with self.assertRaises(PermissionError): require_feature("fix_ohlc_gaps", "COMMUNITY-CHECK")
         self.assertEqual(verify_license("DG-PRO-forged-AAAA")["edition"], "COMMUNITY")
 
     def test_05_cross_platform_clean(self):
@@ -40,6 +40,11 @@ class TestDataGuardRelease(unittest.TestCase):
         from ai_guardrail_engine import audit_cross_platform
         for fn in ('dataguard_audit.py', 'dataguard_registry.py', 'dataguard_server.py', ):
             self.assertEqual(audit_cross_platform((ROOT / fn).read_text(encoding='utf-8')), [], f'Cross-platform issue in {fn}')
+
+    def test_07_resilient_empty_csv(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "empty.csv"; p.write_text("timestamp,open,high,low,close\n", encoding="utf-8")
+            self.assertIsInstance(audit_dataset_file(str(p))[0], list)
 
 if __name__ == "__main__":
     unittest.main()

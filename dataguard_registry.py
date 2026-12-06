@@ -5,7 +5,7 @@ import hashlib
 import re
 
 DATAGUARD_REGISTRY = {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "tier": "L7/L7",
     "supported_exts": (".csv", ".parquet", ".jsonl", ".ndjson", ".db", ".sqlite", ".sqlite3"),
     "thresholds": {

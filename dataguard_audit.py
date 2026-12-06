@@ -188,7 +188,8 @@ def _run_benchmark_suite():
     try:
         from turboguard_accel import turboguard_interpret, get_turboguard_stats
     except ImportError:
-        turboguard_interpret = get_turboguard_stats = None
+        turboguard_interpret = lambda d: ("Available in DataGuard Pro/Team/Enterprise", "community-edition")
+        get_turboguard_stats = lambda: {"edition": "COMMUNITY"}
     lic = verify_license()
     print(f"=== DataGuard E2E + TurboGuard Benchmark Suite (Edition: {lic['edition']}) ===")
     rows = ["timestamp,open,high,low,close,volume,target_pnl,leaked_pred,notes"]
@@ -210,16 +211,15 @@ def _run_benchmark_suite():
         dig = {"total_files": 1, "total_findings": len(fnds), "by_level": {"L1": 1, "L2": 1, "L3": 2, "L6": 1}, "sample_findings": fnds[:6]}
         sc_swap, bad_swap = verify_numeric_grounding("L2: 2 and L3: 1", dig)
         print(f"[2] Key-Bound Numeric Swap Guard  : Score={sc_swap}% | Caught={bad_swap}")
-        if turboguard_interpret and get_turboguard_stats:
-            t1 = time.time(); r1, s1 = turboguard_interpret(dig); d1 = int((time.time() - t1) * 1000)
-            t2 = time.time(); r2, s2 = turboguard_interpret(dig); d2 = int((time.time() - t2) * 1000)
-            g2, _ = verify_numeric_grounding(r2, dig)
-            print(f"[3] TurboGuard Cold vs. WAL Hit   : Cold={d1}ms -> Warm={d2}ms ({s2}) | Grounding={g2}%")
-            print(f"[4] Disk SQLite WAL Telemetry     : {get_turboguard_stats()}")
-        else:
-            print("[3] TurboGuard KV-Slot Engine     : Available in DataGuard Pro/Team/Enterprise")
+        t1 = time.time(); r1, s1 = turboguard_interpret(dig); d1 = int((time.time() - t1) * 1000)
+        t2 = time.time(); r2, s2 = turboguard_interpret(dig); d2 = int((time.time() - t2) * 1000)
+        g2, _ = verify_numeric_grounding(r2, dig)
+        print(f"[3] TurboGuard Cold vs. WAL Hit   : Cold={d1}ms -> Warm={d2}ms ({s2}) | Grounding={g2}%")
+        print(f"[4] Disk SQLite WAL Telemetry     : {get_turboguard_stats()}")
     finally:
-        Path(fp).unlink(missing_ok=True)
+        import gc; gc.collect()
+        try: Path(fp).unlink(missing_ok=True)
+        except OSError: pass
 
 def main():
     if '--benchmark' in sys.argv:

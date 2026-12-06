@@ -6,3 +6,4 @@ __pycache__/
 cleaned_samples/
 .dataguard*
 .e2e_*_cache.json
+NEXT_SESSION.md
