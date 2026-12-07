@@ -1,7 +1,7 @@
-# DataGuard E2E — Multi-Format 7-Level Dataset Auditor & Grounded AI Interpreter (`Tier=L7/L7`)
+# DataGuard E2E (Community) (`v1.2.1`) — Technical Architecture
 
-## Core Architecture
-- `dataguard_audit.py` — Vectorized `pandas` + `blake2b` incremental dataset engine supporting **`CSV`, `Parquet`, `JSONL`, and `SQLite`** across 7 deterministic levels (`L1:Schema`, `L2:Invariants`, `L3:PIIScan`, `L4:DriftGaps`, `L5:MultiTable`, `L6:Leakage`, `L7:GroundedAI`).
-- **Non-Destructive Auto-Repair (`--fix-ohlc`):** Repairs DST-split/wick-clipped OHLC bars and deduplicates primary keys into `cleaned_samples/<stem>_cleaned.csv` while leaving source files untouched.
-- **Zero-Hallucination Grounded AI Interpreter (`--interpret`):** Routes audit digests to local LLM endpoints or `local://deterministic-grounded-synthesizer` under a strict **`GroundingScore=100.0%`** numeric verification gate.
-- `run_e2e_audit.py` — Self-protecting `Tier=L7/L7` code gate (`3 PASS | 0 FAIL`).
+- **Core Engine (`dataguard_audit.py` & `dataguard_registry.py`):** Vectorized `pandas` + `blake2b` 7-level dataset auditor (`CSV`, `Parquet`, `JSONL`, `SQLite`) with `L1` shebang hardening, `500`-entry LRU cache, and dual `Ed25519 + Gumroad API` (`0o600` 24h local cache) license verification.
+- **TurboGuard KV-Slot Engine (`turboguard_accel.py` — Pro/Team/Enterprise):** Pinned KV prefix, 12-token micro-slot expansion, active mid-stream token interception (`stream=True`), and SQLite WAL cache (`<1ms` warm hit).
+
+---
+*Verified 2026 Release (v1.2.2) — PolyglotForge Labs.*

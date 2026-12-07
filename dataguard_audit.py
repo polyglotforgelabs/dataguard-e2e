@@ -68,24 +68,37 @@ def audit_dataset_file(fp):
         for pn, rx in PII_RX:
             if rx.search(sample_txt): findings.append({"level": "L3", "rule": "PIILeakDetected", "detail": f"{rel}: {pn}@{c}"})
 
-    num_cols = []
+    num_cols, finite_var_cols = [], []
     for c in cols:
         if c == key_col: continue
-        s = pd.to_numeric(df[c], errors="coerce").replace([float("inf"), float("-inf")], float("nan")).dropna()
+        raw_num = pd.to_numeric(df[c], errors="coerce")
+        inf_n = int(raw_num.isin([float("inf"), float("-inf")]).sum())
+        if inf_n:
+            findings.append({"level": "L2", "rule": "NonFiniteNumericValue", "detail": f"{rel}:{c} has {inf_n} Inf/-Inf values"})
+        s = raw_num.replace([float("inf"), float("-inf")], float("nan")).dropna()
         if len(s) >= 5:
             num_cols.append((c, s))
-            mean_v, std_v = float(s.mean()), float(s.std(ddof=0))
             min_v, max_v = float(s.min()), float(s.max())
+            if not (math.isfinite(min_v) and math.isfinite(max_v) and abs(min_v) <= 1e150 and abs(max_v) <= 1e150):
+                findings.append({"level": "L2", "rule": "NumericOverflowDetected", "detail": f"{rel}:{c} float64 overflow in summary stats"})
+                continue
+            mean_v, std_v = float(s.mean()), float(s.std(ddof=0))
+            if not (math.isfinite(mean_v) and math.isfinite(std_v)):
+                findings.append({"level": "L2", "rule": "NumericOverflowDetected", "detail": f"{rel}:{c} float64 overflow in summary stats"})
+                continue
             stats["numeric_summary"][c] = {"count": int(len(s)), "min": round(min_v, 6), "max": round(max_v, 6), "mean": round(mean_v, 6), "std": round(std_v, 6)}
-            if std_v == 0.0 and c.lower() not in ("volume", "tickvol"):
+            if std_v <= 1e-12 and c.lower() not in ("volume", "tickvol"):
                 findings.append({"level": "L2", "rule": "ZeroVarianceColumn", "detail": f"{rel}:{c} constant {min_v}"})
-            elif std_v > 0 and c.lower() not in ("open", "high", "low", "close"):
-                out_n = int(((s - mean_v).abs() > _TH["sigma_outlier"] * std_v).sum())
-                if out_n: findings.append({"level": "L4", "rule": "ExtremeOutlier6Sigma", "detail": f"{rel}:{c} {out_n} pts > 6 sigma"})
+            elif std_v > 1e-12:
+                finite_var_cols.append(c)
+                if c.lower() not in ("open", "high", "low", "close"):
+                    out_n = int(((s - mean_v).abs() > _TH["sigma_outlier"] * std_v).sum())
+                    if out_n: findings.append({"level": "L4", "rule": "ExtremeOutlier6Sigma", "detail": f"{rel}:{c} {out_n} pts > 6 sigma"})
 
-    non_ohlc = [c for c, _ in num_cols if c.lower() not in ("open", "high", "low", "close", "volume", "tickvol", "k", "idx", "index", "seq", "row_id")]
+    non_ohlc = [c for c in finite_var_cols if c.lower() not in ("open", "high", "low", "close", "volume", "tickvol", "k", "idx", "index", "seq", "row_id")]
     if len(non_ohlc) >= 2:
-        corr = df[non_ohlc].apply(pd.to_numeric, errors="coerce").corr().abs()
+        clean_df = df[non_ohlc].apply(pd.to_numeric, errors="coerce").replace([float("inf"), float("-inf")], float("nan"))
+        corr = clean_df.corr().abs()
         for i in range(len(non_ohlc)):
             for j in range(i + 1, len(non_ohlc)):
                 rv = corr.iloc[i, j]
@@ -188,8 +201,8 @@ def _run_benchmark_suite():
     try:
         from turboguard_accel import turboguard_interpret, get_turboguard_stats
     except ImportError:
-        turboguard_interpret = lambda d: ("Available in DataGuard Pro/Team/Enterprise", "community-edition")
-        get_turboguard_stats = lambda: {"edition": "COMMUNITY"}
+        print("[3] TurboGuard KV-Slot Engine : Available in DataGuard Pro/Team/Enterprise")
+        return
     lic = verify_license()
     print(f"=== DataGuard E2E + TurboGuard Benchmark Suite (Edition: {lic['edition']}) ===")
     rows = ["timestamp,open,high,low,close,volume,target_pnl,leaked_pred,notes"]
@@ -217,15 +230,14 @@ def _run_benchmark_suite():
         print(f"[3] TurboGuard Cold vs. WAL Hit   : Cold={d1}ms -> Warm={d2}ms ({s2}) | Grounding={g2}%")
         print(f"[4] Disk SQLite WAL Telemetry     : {get_turboguard_stats()}")
     finally:
-        import gc; gc.collect()
-        try: Path(fp).unlink(missing_ok=True)
-        except OSError: pass
+        Path(fp).unlink(missing_ok=True)
 
 def main():
     if '--benchmark' in sys.argv:
         _run_benchmark_suite(); sys.exit(0)
     if '--license-status' in sys.argv:
         from dataguard_registry import verify_license; print(json.dumps(verify_license(), indent=2)); sys.exit(0)
+    if '--issue-demo-key' in sys.argv:
         from dataguard_registry import issue_license_key; idx = sys.argv.index('--issue-demo-key'); tier = sys.argv[idx+1] if idx+1 < len(sys.argv) else 'PRO'; print(issue_license_key(tier, 'demo-eval')); sys.exit(0)
     t0 = time.time()
     exts = (".csv", ".parquet", ".jsonl", ".ndjson", ".db", ".sqlite", ".sqlite3")

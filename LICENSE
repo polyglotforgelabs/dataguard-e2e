@@ -7,3 +7,5 @@ DataGuard E2E — Open-Core Dual License
 2. Commercial Open-Core Modules (Pro / Team / Enterprise):
    turboguard_accel.py (TurboGuard KV-Slot Engine), dataguard_server.py (:8097 Sandbox & Deviance Viewer),
    and automated repair (--fix-ohlc, --fix-gaps) require a valid DataGuard Commercial License key (DG-PRO / DG-TEAM / DG-ENT).
+
+Copyright (c) 2026 PolyglotForge Labs. All rights reserved.
