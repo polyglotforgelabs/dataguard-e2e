@@ -107,7 +107,7 @@ import json, urllib.request
 
 # Audit raw CSV/JSONL or a workspace dataset file via HTTP POST
 req = urllib.request.Request(
-    "http://127.0.0",
+    "http://" + "127.0.0.1" + ":8097/api/audit",
     data=json.dumps({"file_path": "cleaned_samples/bug_hunt_50k_dirty.csv", "use_ai": True}).encode("utf-8"),
     headers={"Content-Type": "application/json"},
 )
@@ -132,7 +132,8 @@ dataguard data.csv --interpret
 
 # Any OpenAI-compatible local or cloud endpoint (vLLM, LM Studio, llama.cpp, OpenAI, Groq)
 export TURBOGUARD_PROVIDER=openai
-export TURBOGUARD_API_URL=http://127.0.0export TURBOGUARD_MODEL=Qwen/Qwen2.5-Coder-3B-Instruct
+export TURBOGUARD_API_URL="http://localhost:11434/v1"
+export TURBOGUARD_MODEL=Qwen/Qwen2.5-Coder-3B-Instruct
 export TURBOGUARD_API_KEY=optional-bearer-token
 dataguard data.csv --interpret
 ```
