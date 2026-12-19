@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Run Sentinel SARIF Audit
         run: |
           if [ -f e2e_audit_blueprint.py ]; then
@@ -33,6 +34,7 @@ jobs:
             python3 -m unittest discover -s tests -v
           fi
       - name: Upload SARIF to GitHub Code Scanning
+        continue-on-error: true
         if: always() && hashFiles('e2e_audit.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with:
