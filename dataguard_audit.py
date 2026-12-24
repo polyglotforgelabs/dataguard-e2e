@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DataGuard E2E: Complete 7-Level Multi-Format Dataset Auditor & Grounded AI Interpreter."""
+"""DataGuard E2E: Complete 7-Level Multi-Format Dataset Auditor & Grounded AI Interpreter."""  # @keep-local: key-bound numeric swap check & standalone audit digest wrapper
 import os, re, sys, json, math, time, sqlite3, hashlib, urllib.request
 from pathlib import Path
 import pandas as pd

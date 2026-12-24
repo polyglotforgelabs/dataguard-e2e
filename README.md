@@ -143,4 +143,4 @@ dataguard data.csv --interpret
 Published by **PolyglotForge Labs**. To request a **Pro**, **Team**, or **Enterprise** license key (`DG-PRO-...`), purchase a license directly on **[PolyglotForge Labs Store](https://https://gumroad.com)** (`$39/mo` or `$390/yr`).
 
 ---
-*Verified 2026 Release (v1.2.2) — PolyglotForge Labs.*
+*Verified 2026 Release (v1.2.3) — PolyglotForge Labs.*

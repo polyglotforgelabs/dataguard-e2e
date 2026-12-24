@@ -3,13 +3,13 @@
 import re
 
 def verify_ai_grounding(reply: str, context_text: str) -> dict:
-    """Verify identifiers and numbers in AI reply against grounded context."""
+    """Verify identifiers, files, and numbers in AI reply against grounded context."""
     reply = str(reply or "").encode("utf-8", "replace").decode("utf-8")
     context_text = str(context_text or "").encode("utf-8", "replace").decode("utf-8")
-    ctx_tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}|\b\d+(?:\.\d+)?\b", context_text))
-    reply_nums = re.findall(r"\b\d+(?:\.\d+)?\b", reply)
-    code_blocks = re.findall(r"```[a-zA-Z]*\r?\n([\s\S]*?)```", reply)
-    code = code_blocks[0].strip() if code_blocks else re.sub(r"^```[a-zA-Z]*\r?\n|```\s*\$", "", reply.strip()).strip()
+    ctx_tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_.-]{2,}|\b\d+(?:\.\d+)?\b", context_text))
+    reply_nums = re.findall(r"(?<![$%])\b\d+(?:\.\d+)?\b", reply)
+    code_blocks = re.findall(r"```[a-zA-Z]*\(\r\)?\n([\s\(\S\)]*?)```", reply)
+    code = code_blocks[0].strip() if code_blocks else re.sub(r"^```[a-zA-Z]*\(\r\)?\n|```\s*$", "", reply.strip()).strip()
     import ast as _ast
     local_defs, imported_syms = set(), set()
     try:
@@ -22,18 +22,18 @@ def verify_ai_grounding(reply: str, context_text: str) -> dict:
     called_syms = set(re.findall(r"(?<!\.)\b([a-zA-Z_][a-zA-Z0-9_]{2,})\s*\(", code))
     py_builtins = set(dir(__builtins__)) if isinstance(__builtins__, dict) else set(dir(__builtins__))
     external_calls = [s for s in called_syms if s not in ctx_tokens and s not in py_builtins and s not in local_defs and s not in imported_syms]
-    ungrounded_nums = [n for n in reply_nums if n not in ctx_tokens and n not in ("0", "1", "2")]
+    bad_files = [f for f in dict.fromkeys(re.findall(r"\b([A-Za-z0-9_.-]+\.(?:py|js|ts|sh|json|md|sql|html))\b", reply)) if f not in ctx_tokens]
+    ungrounded_nums = [n for n in reply_nums if n not in ctx_tokens and ("." in n or len(n) >= 3)]
     ctx_kv = {m.group(1).lower(): m.group(2) for m in re.finditer(r'["\']?([A-Za-z_][A-Za-z0-9_]{1,24})["\']?\s*[:=]\s*\$?(-?\d+(?:\.\d+)?)', context_text)}
     swapped_kv = [f"{m.group(1)}={m.group(2)}!=expected({ctx_kv[m.group(1).lower()]})" for m in re.finditer(r'\b([A-Za-z_][A-Za-z0-9_]{1,24})\b\s*[:=]\s*\$?(-?\d+(?:\.\d+)?)', reply) if m.group(1).lower() in ctx_kv and m.group(2) != ctx_kv[m.group(1).lower()]]
-    denom = len(called_syms) + len(reply_nums) + (3.0 * len(swapped_kv)) + 3.0
-    misses = (0.6 * len(external_calls)) + (1.2 * len(ungrounded_nums)) + (3.5 * len(swapped_kv))
+    denom = len(called_syms) + len(ungrounded_nums) + (2.5 * len(bad_files)) + (3.0 * len(swapped_kv)) + 2.5
+    misses = (0.5 * len(external_calls)) + (1.4 * len(ungrounded_nums)) + (3.0 * len(bad_files)) + (3.5 * len(swapped_kv))
     score = max(0, min(100, int(round(100.0 * max(0.0, 1.0 - misses / denom)))))
     level = "GREEN" if score >= 90 else ("YELLOW" if score >= 60 else "RED")
     color = "#3fb950" if level == "GREEN" else ("#e3b341" if level == "YELLOW" else "#f85149")
     label = f"{'🟢' if level=='GREEN' else ('🟡' if level=='YELLOW' else '🔴')} Grounded {score}% ({level})"
     status = "GROUNDED" if score >= 80 else ("DRIFT" if score >= 50 else "HALLUCINATION")
-    return {"score": score, "status": status, "level": level, "color": color, "label": label, "code": code, "ungrounded": (external_calls + ungrounded_nums + swapped_kv)[:6]}
-
+    return {"score": score, "status": status, "level": level, "color": color, "label": label, "code": code, "ungrounded": (bad_files + ungrounded_nums + swapped_kv + external_calls)[:6]}
 def audit_cross_platform(src: str = "") -> list:
     """Detect POSIX-only paths/commands or missing UTF-8 flags that break Windows."""
     src = str(src or "")
